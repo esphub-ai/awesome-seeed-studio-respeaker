@@ -1,0 +1,9 @@
+{
+  "id": "d1c68e0b-f83c-4daa-a7f4-ea26da625741",
+  "name": "reSpeaker Lite RGB Blink",
+  "description": "Blink the onboard addressable LED on GPIO1 at low brightness.",
+  "boards": [
+    "seeed-studio/respeaker-lite-xiao-esp32-s3"
+  ],
+  "upstream": "https://github.com/Seeed-Studio/wiki-documents/blob/c4843337a1a064ad6580010e21ff864624667889/sites/en/docs/Sensor/ReSpeaker_Lite/XIAO_ESP32_S3/respeaker_rgb_test.md#L28-L75"
+}

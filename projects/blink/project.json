@@ -1,0 +1,10 @@
+{
+  "id": "a8ab3190-a6f0-4e56-84d4-8d4b0dc50c34",
+  "name": "reSpeaker Flex Blink",
+  "description": "Blink the onboard user LED on GPIO21 every half second.",
+  "boards": [
+    "seeed-studio/respeaker-flex-circular-4-xiao-esp32-s3",
+    "seeed-studio/respeaker-flex-linear-4-xiao-esp32-s3"
+  ],
+  "upstream": "https://github.com/arduino/arduino-examples/blob/50b66a3ce1e4e5e69cd96d3af5ca41a3383b311a/examples/01.Basics/Blink/Blink.ino"
+}
