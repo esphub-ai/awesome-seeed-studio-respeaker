@@ -5,6 +5,7 @@
 void app_main(void)
 {
     ESP_ERROR_CHECK(eh_agent_start());
+    ESP_ERROR_CHECK(eh_manage_wifi());
     i2c_master_bus_handle_t bus = example_i2c_bus(GPIO_NUM_5, GPIO_NUM_6);
     i2c_master_dev_handle_t xmos = example_i2c_device(bus, 0x2c);
     // On the 44 mm board XMOS GPIO33 supplies the LEDs.
