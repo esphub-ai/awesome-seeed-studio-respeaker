@@ -51,7 +51,6 @@ test("repository passes full manifest and entrypoint validation", async () => {
   const { sdk, projects } = await validateRepo();
   assert.match(sdk.tag, /^v\d+\.\d+\.\d+/);
   const expectedSlugs = [
-    "blink",
     "rgb-blink",
     "xvf3800-44-mm-ring-color",
     "xvf3800-ring-color",
@@ -70,7 +69,7 @@ test("repository passes full manifest and entrypoint validation", async () => {
     }
     assert.equal(p.repo_path, `projects/${p.slug}`);
   }
-  assert.equal(totalTargets, 5);
+  assert.equal(totalTargets, 3);
 });
 
 test("detectImageContentType checks magic headers and extensions", () => {
@@ -86,13 +85,13 @@ test("planBuilds handles initial push, code edits, metadata-only edits, shared i
   const { projects } = await validateRepo();
   const all = projects.map((p) => ({ slug: p.slug, boards: p.boards }));
   const sha = "a".repeat(40);
-  const sample = all.find((p) => p.slug === "blink");
+  const sample = all.find((p) => p.slug === "rgb-blink");
   assert.ok(sample);
 
   const initial = planBuilds({ allProjects: all, changedFiles: null, sha });
   assert.equal(initial.version, "a".repeat(12));
   assert.equal(initial.buildProjects.length, all.length);
-  assert.equal(initial.buildTargets.length, 5);
+  assert.equal(initial.buildTargets.length, 3);
   assert.equal(initial.publish, true);
 
   const singleEdit = planBuilds({
@@ -125,17 +124,17 @@ test("planBuilds handles initial push, code edits, metadata-only edits, shared i
     eventName: "pull_request",
     sha,
   });
-  assert.equal(sharedEdit.buildTargets.length, 5);
+  assert.equal(sharedEdit.buildTargets.length, 3);
 
   const boardFiltered = planBuilds({
     allProjects: all,
     eventName: "workflow_dispatch",
-    manualBoard: "seeed-studio/respeaker-flex-circular-4-xiao-esp32-s3",
+    manualBoard: "seeed-studio/respeaker-lite-xiao-esp32-s3",
     sha,
   });
   assert.equal(boardFiltered.buildTargets.length, 1);
   for (const t of boardFiltered.buildTargets) {
-    assert.ok(t.endsWith(":seeed-studio/respeaker-flex-circular-4-xiao-esp32-s3"));
+    assert.ok(t.endsWith(":seeed-studio/respeaker-lite-xiao-esp32-s3"));
   }
 
   const tagged = planBuilds({
@@ -147,7 +146,7 @@ test("planBuilds handles initial push, code edits, metadata-only edits, shared i
     sha,
   });
   assert.equal(tagged.version, "1.2.3");
-  assert.equal(tagged.buildTargets.length, 5);
+  assert.equal(tagged.buildTargets.length, 3);
   assert.equal(tagged.publish, true);
 });
 
