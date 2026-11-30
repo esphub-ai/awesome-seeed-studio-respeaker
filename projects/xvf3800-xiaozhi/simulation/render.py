@@ -22,7 +22,11 @@ log = (stage / "serial.log").read_text()
 class Portal(SimpleHTTPRequestHandler):
     def do_GET(self):
         responses = {
-            "/scan": [{"ssid": "Studio Wi-Fi", "rssi": -42, "authmode": 3}],
+            "/scan": {
+                "support_5g": False,
+                "aps": [{"ssid": "Studio Wi-Fi", "rssi": -42, "authmode": 3}],
+            },
+            "/advanced/config": {"show_ota_config": False, "show_sleep_config": False},
             "/saved/list": [],
         }
         if self.path not in responses:
@@ -36,16 +40,24 @@ class Portal(SimpleHTTPRequestHandler):
 
 with ThreadingHTTPServer(("127.0.0.1", 0), partial(Portal, directory=stage)) as server:
     threading.Thread(target=server.serve_forever, daemon=True).start()
+    chromium = [
+        os.environ.get("CHROMIUM", "chromium"), "--headless", "--no-sandbox",
+        "--disable-dev-shm-usage", "--hide-scrollbars", "--virtual-time-budget=2500",
+    ]
+    origin = f"http://127.0.0.1:{server.server_port}"
+    dom = subprocess.check_output([*chromium, "--dump-dom", origin], text=True)
+    if "Studio Wi-Fi (-42 dBm)" not in dom:
+        raise RuntimeError("The provisioning page did not render the simulated network")
+    print("Provisioning page rendered the network returned by /scan", flush=True)
     for path, name, geometry in [
-        ("/", "cover.png", "1024,820"),
-        ("/serial.html", "voice-states.png", "1024,720"),
+        ("/", "cover.png", "768,600"),
+        ("/serial.html", "voice-states.png", "1080,900"),
     ]:
         subprocess.run(
             [
-                os.environ.get("CHROMIUM", "chromium"), "--headless", "--no-sandbox",
-                "--disable-dev-shm-usage", "--hide-scrollbars", "--virtual-time-budget=2500",
+                *chromium,
                 f"--window-size={geometry}", f"--screenshot={images / name}",
-                f"http://127.0.0.1:{server.server_port}{path}",
+                f"{origin}{path}",
             ],
             check=True,
         )

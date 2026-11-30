@@ -1,19 +1,20 @@
-> Boot
+> Boot and short-press BOOT
 I (StateMachine) State: unknown -> starting
-> No saved Wi-Fi
 I (StateMachine) State: starting -> wifi_configuring
-> Network connected
+> Simulated network and activation ready
 I (StateMachine) State: wifi_configuring -> activating
-> Activation complete
 I (StateMachine) State: activating -> idle
-> Chat requested
+> Short-press BOOT with transport unavailable
 I (StateMachine) State: idle -> connecting
-> Voice session ready
+Transport: simulated connection rejected
+I (StateMachine) State: connecting -> idle
+> Short-press BOOT after transport recovery
+I (StateMachine) State: idle -> connecting
+Transport: simulated connection accepted
 I (StateMachine) State: connecting -> listening
-> Response received
+> Simulated speech response, then short-press BOOT
 I (StateMachine) State: listening -> speaking
-> Playback finished
 I (StateMachine) State: speaking -> idle
-> Provisioning requested
+> Long-press BOOT to reopen provisioning
 I (StateMachine) State: idle -> wifi_configuring
 W (StateMachine) Invalid state transition: wifi_configuring -> speaking

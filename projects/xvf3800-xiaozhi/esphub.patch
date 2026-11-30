@@ -23,14 +23,14 @@
 +        ${CMAKE_CURRENT_SOURCE_DIR}/../scripts/gen_lang.py
      COMMENT "Generating ${LANG_DIR} language config"
  )
- 
+
 @@ -1133,6 +1135,8 @@
  add_custom_target(lang_header ALL
      DEPENDS ${LANG_HEADER}
  )
 +
 +add_dependencies(${COMPONENT_LIB} lang_header)
- 
+
  # Find ESP-SR component dynamically
  find_component_by_pattern("espressif__esp-sr" ESP_SR_COMPONENT ESP_SR_COMPONENT_PATH)
 @@ -1218,7 +1222,7 @@
@@ -40,7 +40,7 @@
 -        "${PROJECT_DIR}/scripts/build_default_assets.py"
 +        "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/build_default_assets.py"
      )
- 
+
      # Prepare arguments for build script
 @@ -1260,7 +1264,7 @@
      # Create custom command to build assets
@@ -66,14 +66,14 @@
 @@ -7,20 +7,23 @@
  #include <freertos/FreeRTOS.h>
  #include <freertos/task.h>
- 
+
 +#include <cstring>
 +#include "eh_agent.h"
 +#include "ssid_manager.h"
  #include "application.h"
- 
+
  #define TAG "main"
- 
+
 -extern "C" void app_main(void)
 +extern "C" void xiaozhi_main(void)
  {
@@ -92,14 +92,14 @@
      }
 -    ESP_ERROR_CHECK(ret);
 +    memset(networks, 0, sizeof(networks));
- 
+
      // Initialize and run the application
      auto& app = Application::GetInstance();
 --- a/main/ota.cc
 +++ b/main/ota.cc
 @@ -211,34 +211,7 @@
      }
- 
+
      has_new_version_ = false;
 -    cJSON *firmware = cJSON_GetObjectItem(root, "firmware");
 -    if (cJSON_IsObject(firmware)) {
@@ -130,12 +130,12 @@
 -        ESP_LOGW(TAG, "No firmware section found!");
 -    }
 +    // Firmware releases are installed by the EspHub bootloader.
- 
+
      cJSON_Delete(root);
      return ESP_OK;
 @@ -265,125 +238,8 @@
  }
- 
+
  bool Ota::Upgrade(const std::string& firmware_url, std::function<void(int progress, size_t speed)> callback) {
 -    ESP_LOGI(TAG, "Upgrading firmware from %s", firmware_url.c_str());
 -    esp_ota_handle_t update_handle = 0;
@@ -259,14 +259,14 @@
 +    ESP_LOGW(TAG, "Firmware updates are managed by EspHub");
 +    return false;
  }
- 
+
  bool Ota::StartUpgrade(std::function<void(int progress, size_t speed)> callback) {
 --- a/main/mcp_server.cc
 +++ b/main/mcp_server.cc
 @@ -148,26 +148,6 @@
              return true;
          });
- 
+
 -    // Firmware upgrade
 -    AddUserOnlyTool("self.upgrade_firmware", "Upgrade firmware from a specific URL. This will download and install the firmware, then reboot the device.",
 -        PropertyList({
@@ -290,6 +290,24 @@
      // Display control
  #ifdef HAVE_LVGL
      auto display = dynamic_cast<LvglDisplay*>(Board::GetInstance().GetDisplay());
+@@ -284,17 +264,6 @@
+     }
+ #endif // HAVE_LVGL
+
+-    // Assets download url (always registered — Settings storage works regardless of partition layout)
+-    AddUserOnlyTool("self.assets.set_download_url", "Set the download url for the assets",
+-            PropertyList({
+-                Property("url", kPropertyTypeString)
+-            }),
+-            [](const PropertyList& properties) -> ReturnValue {
+-                auto url = properties["url"].value<std::string>();
+-                Settings settings("assets", true);
+-                settings.SetString("download_url", url);
+-                return true;
+-            });
+ }
+
+ void McpServer::AddTool(McpTool* tool) {
 --- a/main/application.cc
 +++ b/main/application.cc
 @@ -382,44 +382,6 @@
@@ -335,5 +353,5 @@
 -            return;
 -        }
      }
- 
+
      // Apply assets

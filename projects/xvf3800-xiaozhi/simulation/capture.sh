@@ -25,7 +25,8 @@ tar -xzf "$stage/wifi.tar.gz" -C "$stage/wifi" --strip-components=1
 git -C "$stage/xiaozhi" apply --no-index "$project/esphub.patch"
 git -C "$stage/wifi" apply --no-index "$project/wifi-esphub.patch"
 
-c++ -std=c++17 -pthread -I"$project/simulation" -I"$stage/xiaozhi/main" \
+python3 "$project/simulation/extract.py" "$stage/xiaozhi" "$stage"
+c++ -std=c++17 -pthread -I"$stage" -I"$project/simulation" -I"$stage/xiaozhi/main" \
     "$project/simulation/capture.cpp" "$stage/xiaozhi/main/device_state_machine.cc" \
     -o "$stage/state-machine"
 "$stage/state-machine" | tee "$project/simulation/serial.log" "$stage/serial.log"
