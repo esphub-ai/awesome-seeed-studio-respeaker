@@ -1,0 +1,12 @@
+{
+  "id": "f86fa62c-b8de-49e5-9cb4-c3a25bc7acdc",
+  "name": "reSpeaker Lite OpenAI Realtime",
+  "description": "OpenAI Realtime WebRTC voice client for reSpeaker Lite with a local API key setup page.",
+  "boards": ["seeed-studio/respeaker-lite-xiao-esp32-s3"],
+  "upstream": "https://github.com/Sean-Der/realtimeai-embedded-respeaker-lite/tree/9185b2058941c9cc1d5f6bc3e70e5cc2f23a2763",
+  "tags": [],
+  "author_id": "esphub",
+  "images": [
+    {"file": "images/cover.png", "is_cover": true}
+  ]
+}

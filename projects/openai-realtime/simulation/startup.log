@@ -1,0 +1,23 @@
+[sim] EspHub agent started
+[sim] EspHub Wi-Fi manager started
+I (realtime_setup) Waiting for EspHub Wi-Fi
+I (realtime_setup) Open http://192.0.2.2 to configure the API key
+[sim] HTTP 400 Invalid API key format
+[sim] HTTP 200 API key saved. Starting OpenAI Realtime.
+I (realtime_setup) Waiting for clock synchronization before HTTPS
+[sim] SNTP synchronized
+I (realtime_setup) Starting OpenAI Realtime
+[sim] I2S capture/playback boundary
+[sim] Opus decoder boundary
+[sim] WebRTC entry reached; network signaling and audio are stubbed
+[sim] Reboot with saved key
+[sim] EspHub agent started
+[sim] EspHub Wi-Fi manager started
+I (realtime_setup) Waiting for EspHub Wi-Fi
+I (realtime_setup) Waiting for clock synchronization before HTTPS
+[sim] SNTP synchronized
+I (realtime_setup) Starting OpenAI Realtime
+[sim] I2S capture/playback boundary
+[sim] Opus decoder boundary
+[sim] WebRTC entry reached; network signaling and audio are stubbed
+[sim] PASS: startup, embedded page, key validation and persistence
