@@ -13,7 +13,7 @@ import {
   syncProjectMetadata,
   validateReleaseBuild,
 } from "../scripts/publish.mjs";
-import { detectImageContentType, supportedBoards, validateRepo } from "../scripts/validate.mjs";
+import { detectImageContentType, loadProject, supportedBoards, validateRepo } from "../scripts/validate.mjs";
 
 const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
 
@@ -71,6 +71,37 @@ test("repository passes full manifest and entrypoint validation", async () => {
     assert.equal(p.repo_path, `projects/${p.slug}`);
   }
   assert.equal(totalTargets, 4);
+});
+
+test("custom partition manifests respect the reSpeaker flash tail", async () => {
+  const root = await mkdtemp(join(tmpdir(), "respeaker-partitions-"));
+  const dir = join(root, "projects", "demo");
+  try {
+    await mkdir(dir, { recursive: true });
+    await writeFile(join(dir, "main.c"), "void app_main(void) {}\n");
+    await writeFile(join(dir, "project.json"), JSON.stringify({
+      id: randomUUID(),
+      name: "Partition example",
+      description: "An example with a raw assets image.",
+      boards: ["seeed-studio/respeaker-xvf3800-xiao-esp32-s3"],
+    }));
+    const layout = {
+      app_slot_size: 0x3e0000,
+      partitions: [{ label: "assets", type: "data", subtype: "spiffs", size: 0x200000, image: true }],
+    };
+    const config = join(dir, "partitions.json");
+    await writeFile(config, JSON.stringify(layout));
+    const project = await loadProject("demo", { root });
+    assert.equal(project.partitions.app_slot_size, 0x3e0000);
+    assert.deepEqual(project.partitions.partitions, [
+      { label: "assets", type: 1, subtype: 0x82, size: 0x200000, image: true },
+    ]);
+    layout.partitions[0].size += 4096;
+    await writeFile(config, JSON.stringify(layout));
+    await assert.rejects(loadProject("demo", { root }), /exceeds 8 MiB flash tail/);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 });
 
 test("detectImageContentType checks magic headers and extensions", () => {
