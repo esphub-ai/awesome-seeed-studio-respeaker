@@ -1,0 +1,3 @@
+dependencies:
+  realtime:
+    path: "${EH_PROJECT_DIR}/realtime"
