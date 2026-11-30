@@ -9,6 +9,7 @@ open the device IP printed in the USB Serial/JTAG log and enter an OpenAI API ke
 trusted local network. The setup page uses HTTP and closes after saving the key
 in NVS. The app synchronizes its clock and connects to OpenAI over HTTPS with
 certificate validation.
+An HTTP 401 from OpenAI clears the rejected key and reopens setup after a restart.
 
 ## Simulation
 

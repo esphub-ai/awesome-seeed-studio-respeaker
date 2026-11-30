@@ -12,7 +12,7 @@ tar -xf upstream.tar.gz --strip-components=1
 git apply --no-index --whitespace=nowarn "$project/realtime/esphub.patch"
 
 mkdir -p include/freertos
-for header in eh_agent.h esp_event.h esp_http_server.h esp_log.h esp_netif.h esp_netif_sntp.h freertos/FreeRTOS.h freertos/task.h nvs.h peer.h; do
+for header in eh_agent.h esp_event.h esp_http_server.h esp_log.h esp_netif.h esp_netif_sntp.h esp_system.h freertos/FreeRTOS.h freertos/task.h nvs.h peer.h; do
     ln -s "$project/simulation/idf-stubs.h" "include/$header"
 done
 cp "$project/realtime/index.html" index.html
@@ -58,6 +58,6 @@ Path("startup.html").write_text(f"""<!doctype html>
 """, encoding="utf-8")
 PY
 "${CHROMIUM:-chromium}" --headless --no-sandbox --disable-gpu --hide-scrollbars \
-    --user-data-dir="$work/browser" --window-size=1000,730 \
+    --user-data-dir="$work/browser" --window-size=1000,760 \
     --screenshot="$project/images/startup.png" "file://$work/startup.html" 2> "$work/chromium.log" \
     || { cat "$work/chromium.log" >&2; exit 1; }

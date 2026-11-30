@@ -1,8 +1,8 @@
 diff --git a/src/http.cpp b/src/http.cpp
-index e38c673..5fad520 100644
+index e38c673..2b6be13 100644
 --- a/src/http.cpp
 +++ b/src/http.cpp
-@@ -1,97 +1,77 @@
+@@ -1,97 +1,80 @@
 -#include <esp_http_client.h>
 -#include <esp_log.h>
 -#include <string.h>
@@ -158,6 +158,9 @@ index e38c673..5fad520 100644
 +  if (err != ESP_OK || status != 201 || output.size == 0 ||
 +      output.size > MAX_HTTP_OUTPUT_BUFFER) {
 +    ESP_LOGE(LOG_TAG, "Realtime SDP request failed: HTTP %d (%s)", status, esp_err_to_name(err));
++    if (err == ESP_OK && status == 401) {
++      realtime_reject_api_key();
++    }
 +    return false;
 +  }
 +  return true;

@@ -21,4 +21,5 @@ I (realtime_setup) Starting OpenAI Realtime
 [sim] I2S capture/playback boundary
 [sim] Opus decoder boundary
 [sim] WebRTC entry reached; network signaling and audio are stubbed
+I (realtime_setup) OpenAI rejected the API key. Restarting in setup mode
 [sim] PASS: startup, embedded page, key validation and persistence

@@ -5,6 +5,7 @@
 #include "esp_log.h"
 #include "esp_netif.h"
 #include "esp_netif_sntp.h"
+#include "esp_system.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "nvs.h"
@@ -118,4 +119,23 @@ void realtime_prepare()
 const char *realtime_api_key()
 {
     return api_key;
+}
+
+void realtime_reject_api_key()
+{
+    nvs_handle_t nvs;
+    esp_err_t err = nvs_open("realtime", NVS_READWRITE, &nvs);
+    if (err == ESP_OK) {
+        err = nvs_erase_key(nvs, "api_key");
+        if (err == ESP_OK) {
+            err = nvs_commit(nvs);
+        }
+        nvs_close(nvs);
+    }
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "Could not clear rejected API key: %s", esp_err_to_name(err));
+        return;
+    }
+    ESP_LOGW(TAG, "OpenAI rejected the API key. Restarting in setup mode");
+    esp_restart();
 }

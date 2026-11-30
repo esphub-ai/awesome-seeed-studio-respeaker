@@ -18,6 +18,7 @@ static bool wifi_started;
 static bool clock_ready;
 static int response_status;
 static unsigned wifi_delays;
+static bool restarted;
 
 int eh_agent_start() { std::puts("[sim] EspHub agent started"); return ESP_OK; }
 int eh_manage_wifi() {
@@ -92,6 +93,8 @@ int nvs_set_str(nvs_handle_t, const char *, const char *value) {
     pending = value;
     return ESP_OK;
 }
+int nvs_erase_key(nvs_handle_t, const char *) { pending.clear(); return ESP_OK; }
+void esp_restart() { restarted = true; }
 int nvs_commit(nvs_handle_t) { stored = pending; return ESP_OK; }
 void nvs_close(nvs_handle_t) {}
 const char *esp_err_to_name(int) { return "stub"; }
@@ -139,5 +142,7 @@ int main(int argc, char **argv) {
     response_status = 0;
     app_main();
     assert(response_status == 0);
+    realtime_reject_api_key();
+    assert(stored.empty() && restarted);
     std::puts("[sim] PASS: startup, embedded page, key validation and persistence");
 }
