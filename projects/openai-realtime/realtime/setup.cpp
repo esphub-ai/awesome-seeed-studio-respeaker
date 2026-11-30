@@ -38,6 +38,13 @@ static esp_err_t serve_page(httpd_req_t *req)
 
 static esp_err_t save_key(httpd_req_t *req)
 {
+    char request_marker[2];
+    if (httpd_req_get_hdr_value_str(req, "X-Realtime-Setup", request_marker,
+                                   sizeof(request_marker)) != ESP_OK ||
+        std::strcmp(request_marker, "1") != 0) {
+        return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Open the setup page to submit a key");
+    }
+
     char key[realtime_api_key_capacity] = {};
     const size_t size = req->content_len;
     if (size < 4 || size >= sizeof(key)) {

@@ -35,3 +35,29 @@ g++ -std=c++20 -Wall -Wextra -Werror -Iinclude -I"$project/realtime" \
     --user-data-dir="$work/browser" --window-size=1000,650 \
     --screenshot="$project/images/cover.png" "file://$work/setup.html" 2> "$work/chromium.log" \
     || { cat "$work/chromium.log" >&2; exit 1; }
+
+python3 - "$project/simulation/startup.log" <<'PY'
+from html import escape
+from pathlib import Path
+import sys
+
+log = escape(Path(sys.argv[1]).read_text())
+Path("startup.html").write_text(f"""<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>reSpeaker Lite host simulation</title>
+<style>
+  body {{ background: #111915; color: #e6efe9; padding: 32px; font: 18px system-ui; }}
+  h1 {{ font-size: 23px; margin: 0 0 22px; }}
+  pre {{ background: #192620; border: 1px solid #3b5548; border-radius: 12px;
+        padding: 20px; font: 15px/1.48 monospace; }}
+</style>
+<h1>reSpeaker Lite startup · host simulation</h1>
+<pre>{log}</pre>
+</html>
+""", encoding="utf-8")
+PY
+"${CHROMIUM:-chromium}" --headless --no-sandbox --disable-gpu --hide-scrollbars \
+    --user-data-dir="$work/browser" --window-size=1000,730 \
+    --screenshot="$project/images/startup.png" "file://$work/startup.html" 2> "$work/chromium.log" \
+    || { cat "$work/chromium.log" >&2; exit 1; }

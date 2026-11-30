@@ -9,14 +9,14 @@ index e38c673..5fad520 100644
 -
  #include "main.h"
 +#include "setup.h"
- 
+
 -#ifndef MIN
 -#define MIN(a, b) (((a) < (b)) ? (a) : (b))
 -#endif
 +#include <esp_crt_bundle.h>
 +#include <esp_http_client.h>
 +#include <esp_log.h>
- 
+
 -esp_err_t oai_http_event_handler(esp_http_client_event_t *evt) {
 -  static int output_len;
 -  switch (evt->event_id) {
@@ -51,7 +51,7 @@ index e38c673..5fad520 100644
 +#include <cstring>
 +#include <memory>
 +#include <new>
- 
+
 -      if (output_len == 0 && evt->user_data) {
 -        memset(evt->user_data, 0, MAX_HTTP_OUTPUT_BUFFER);
 -      }
@@ -60,7 +60,7 @@ index e38c673..5fad520 100644
 +  char *data;
 +  size_t size;
 +};
- 
+
 -      // If user_data buffer is configured, copy the response into the buffer
 -      int copy_len = 0;
 -      if (evt->user_data) {
@@ -74,7 +74,7 @@ index e38c673..5fad520 100644
 -      output_len += copy_len;
 +esp_err_t receive_answer(esp_http_client_event_t *event) {
 +  if (event->event_id != HTTP_EVENT_ON_DATA) return ESP_OK;
- 
+
 -      break;
 -    }
 -    case HTTP_EVENT_ON_FINISH:
@@ -97,7 +97,7 @@ index e38c673..5fad520 100644
    return ESP_OK;
  }
 +}  // namespace
- 
+
 -void oai_http_request(char *offer, char *answer) {
 -  esp_http_client_config_t config;
 -  memset(&config, 0, sizeof(esp_http_client_config_t));
@@ -116,7 +116,7 @@ index e38c673..5fad520 100644
 +  auto body = std::unique_ptr<char[]>(new (std::nothrow) char[body_size]);
 +  if (!body) return false;
 +  const int length = snprintf(body.get(), body_size, "%s%s%s", prefix, offer, suffix);
- 
+
 -  config.url = OPENAI_REALTIMEAPI;
 -  config.event_handler = oai_http_event_handler;
 -  config.user_data = answer;
@@ -151,7 +151,7 @@ index e38c673..5fad520 100644
 +  esp_http_client_set_header(client, "Content-Type", "multipart/form-data; boundary=EspHubRealtime");
 +  esp_http_client_set_header(client, "Authorization", auth);
 +  esp_http_client_set_post_field(client, body.get(), length);
- 
+
 +  const esp_err_t err = esp_http_client_perform(client);
 +  const int status = esp_http_client_get_status_code(client);
    esp_http_client_cleanup(client);
@@ -169,11 +169,11 @@ index bd84e2d..3c50c6d 100644
 @@ -4,29 +4,12 @@
  #include <esp_log.h>
  #include <peer.h>
- 
+
 -#ifndef LINUX_BUILD
 -#include "nvs_flash.h"
 +#include "setup.h"
- 
+
  extern "C" void app_main(void) {
 -  esp_err_t ret = nvs_flash_init();
 -  if (ret == ESP_ERR_NVS_NO_FREE_PAGES ||
@@ -204,11 +204,11 @@ index 198ef5c..40092cf 100644
 +++ b/src/main.h
 @@ -1,13 +1,12 @@
  #include <peer.h>
- 
+
  #define LOG_TAG "realtimeapi-sdk"
 -#define MAX_HTTP_OUTPUT_BUFFER 2048
 +#define MAX_HTTP_OUTPUT_BUFFER 8096
- 
+
 -void oai_wifi(void);
  void oai_init_audio_capture(void);
  void oai_init_audio_decoder(void);
@@ -225,7 +225,7 @@ index a8b1e94..7dd452c 100644
 @@ -23,9 +23,11 @@
  #define READ_BUFFER_SIZE          (2560)
  #define RESAMPLE_BUFFER_SIZE ((READ_BUFFER_SIZE / 4) / 2)
- 
+
 -static uint8_t read_buffer[READ_BUFFER_SIZE];
 -static uint8_t encode_resample_buffer[RESAMPLE_BUFFER_SIZE];
 -static uint8_t decode_resample_buffer[READ_BUFFER_SIZE];
@@ -234,13 +234,13 @@ index a8b1e94..7dd452c 100644
 +// Opus packets can contain up to 120 ms of audio.
 +static constexpr int max_decode_samples = OPUS_SAMPLE_RATE * 120 / 1000;
 +static int32_t decode_resample_buffer[max_decode_samples * 4];
- 
+
  static const char *TAG = "oai_media";
- 
+
 @@ -47,7 +49,7 @@ void convert_16k8_to_32k32(int16_t *in_buf, size_t in_samples, int32_t *out_buf)
        any_set = true;
      }
- 
+
 -    int32_t s = ((int32_t)in_buf[i]) << 16;
 +    int32_t s = (int32_t)in_buf[i] * 65536;
      out_buf[out_index++] = s;
@@ -248,7 +248,7 @@ index a8b1e94..7dd452c 100644
      out_buf[out_index++] = s;
 @@ -79,6 +81,7 @@ static void i2s_driver_setup(i2s_mode_t mode, i2s_port_t i2s_num)
      }
- 
+
      i2s_pin_config_t pins = {
 +        .mck_io_num = I2S_PIN_NO_CHANGE,
          .bck_io_num   = I2S_BCK_PIN,
@@ -257,17 +257,17 @@ index a8b1e94..7dd452c 100644
 @@ -106,17 +109,18 @@ void oai_init_audio_decoder() {
      return;
    }
- 
+
 -  output_buffer = (opus_int16 *)malloc(RESAMPLE_BUFFER_SIZE);
 +  output_buffer = (opus_int16 *)malloc(max_decode_samples * sizeof(*output_buffer));
  }
- 
+
  void oai_audio_decode(uint8_t *data, size_t size) {
 +  if (!opus_decoder || !output_buffer) return;
    esp_err_t ret;
 -  int decoded_size = opus_decode(opus_decoder, data, size, output_buffer, RESAMPLE_BUFFER_SIZE, 0);
 +  int decoded_size = opus_decode(opus_decoder, data, size, output_buffer, max_decode_samples, 0);
- 
+
    if (decoded_size > 0) {
 -    convert_16k8_to_32k32((int16_t *)output_buffer,  RESAMPLE_BUFFER_SIZE / sizeof(uint16_t), (int32_t *) decode_resample_buffer);
 +    convert_16k8_to_32k32((int16_t *)output_buffer,  decoded_size, decode_resample_buffer);
@@ -286,10 +286,10 @@ index a8b1e94..7dd452c 100644
 +  if (ret != ESP_OK || bytes_read != READ_BUFFER_SIZE || !opus_encoder || !encoder_output_buffer) {
 +    return;
    }
- 
+
    if (is_playing) {
 @@ -157,5 +161,7 @@ void oai_send_audio(PeerConnection *peer_connection) {
- 
+
    convert_int32_to_int16_and_downsample((int32_t *) &read_buffer, (int16_t*) &encode_resample_buffer, READ_BUFFER_SIZE / sizeof(uint32_t));
    auto encoded_size = opus_encode(opus_encoder, (const opus_int16*) encode_resample_buffer, RESAMPLE_BUFFER_SIZE / sizeof(uint16_t), encoder_output_buffer, OPUS_OUT_BUFFER_SIZE);
 -  peer_connection_send_audio(peer_connection, encoder_output_buffer, encoded_size);
@@ -303,15 +303,15 @@ index b18b15d..0de35e6 100644
 +++ b/src/webrtc.cpp
 @@ -4,18 +4,15 @@
  #endif
- 
+
  #include <esp_event.h>
 +#include <esp_system.h>
 +#include <esp_heap_caps.h>
  #include <esp_log.h>
  #include <string.h>
- 
+
  #include "main.h"
- 
+
  #define TICK_INTERVAL 15
 -#define GREETING_JSON                                               \
 -  "{\"type\": \"response.create\", \"response\": {\"modalities\": " \
@@ -320,20 +320,20 @@ index b18b15d..0de35e6 100644
 -#define INSTRUCTION_JSON                                            \
 -  "{\"type\": \"session.update\", \"session\": {\"instructions\": \""INSTRUCTIONS"\"}}"
 +#define GREETING_JSON "{\"type\":\"response.create\"}"
- 
+
  PeerConnection *peer_connection = NULL;
- 
+
 @@ -45,8 +42,6 @@ static void oai_ondatachannel_onopen_task(void *userdata) {
      ESP_LOGI(LOG_TAG, "DataChannel created");
      peer_connection_datachannel_send(peer_connection, (char *)GREETING_JSON,
                                       strlen(GREETING_JSON));
 -    peer_connection_datachannel_send(peer_connection, (char *)INSTRUCTION_JSON,
 -                                     strlen(INSTRUCTION_JSON));
- 
+
    } else {
      ESP_LOGE(LOG_TAG, "Failed to create DataChannel");
 @@ -75,8 +70,9 @@ static void oai_onconnectionstatechange_task(PeerConnectionState state,
- 
+
  static void oai_on_icecandidate_task(char *description, void *user_data) {
    char local_buffer[MAX_HTTP_OUTPUT_BUFFER + 1] = {0};
 -  oai_http_request(description, local_buffer);
@@ -342,5 +342,5 @@ index b18b15d..0de35e6 100644
 +    peer_connection_set_remote_description(peer_connection, local_buffer);
 +  }
  }
- 
+
  void oai_webrtc() {

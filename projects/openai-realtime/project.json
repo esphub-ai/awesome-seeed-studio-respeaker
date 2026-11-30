@@ -7,6 +7,7 @@
   "tags": [],
   "author_id": "esphub",
   "images": [
-    {"file": "images/cover.png", "is_cover": true}
+    {"file": "images/cover.png", "is_cover": true},
+    {"file": "images/startup.png"}
   ]
 }

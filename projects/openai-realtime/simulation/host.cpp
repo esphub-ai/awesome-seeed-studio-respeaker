@@ -67,6 +67,12 @@ int httpd_resp_sendstr(httpd_req_t *, const char *message) {
     std::printf("[sim] HTTP 200 %s\n", message);
     return ESP_OK;
 }
+int httpd_req_get_hdr_value_str(httpd_req_t *req, const char *name, char *out, size_t size) {
+    assert(size == 2 && std::strcmp(name, "X-Realtime-Setup") == 0);
+    if (!req->setup_request) return ESP_FAIL;
+    std::strcpy(out, "1");
+    return ESP_OK;
+}
 int httpd_req_recv(httpd_req_t *req, char *dest, size_t len) {
     len = std::min<size_t>(len, 3);
     std::memcpy(dest, req->body + req->offset, len);
@@ -111,10 +117,13 @@ void vTaskDelay(int) {
     }
     httpd_req_t get{};
     ESP_ERROR_CHECK(routes[HTTP_GET].handler(&get));
-    httpd_req_t bad{7, "invalid", 0};
+    httpd_req_t cross_site{10, "sk-fixture", 0, false};
+    ESP_ERROR_CHECK(routes[HTTP_POST].handler(&cross_site));
+    assert(response_status == 400 && stored.empty());
+    httpd_req_t bad{7, "invalid", 0, true};
     ESP_ERROR_CHECK(routes[HTTP_POST].handler(&bad));
     assert(response_status == 400 && stored.empty());
-    httpd_req_t valid{10, "sk-fixture", 0};
+    httpd_req_t valid{10, "sk-fixture", 0, true};
     ESP_ERROR_CHECK(routes[HTTP_POST].handler(&valid));
     assert(response_status == 200 && stored == "sk-fixture");
 }

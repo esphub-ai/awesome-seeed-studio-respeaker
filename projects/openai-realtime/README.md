@@ -5,14 +5,14 @@ Upstream MIT firmware by OpenAI, ported from Sean-Der's reSpeaker Lite fork at
 
 Use the reSpeaker Lite's I²S firmware and configure Wi-Fi in the EspHub Bootloader
 before installing the app. Attach a speaker to the reSpeaker Lite. On first boot,
-open the device IP printed in the serial log and enter an OpenAI API key on a
+open the device IP printed in the USB Serial/JTAG log and enter an OpenAI API key on a
 trusted local network. The setup page uses HTTP and closes after saving the key
 in NVS. The app synchronizes its clock and connects to OpenAI over HTTPS with
 certificate validation.
 
 ## Simulation
 
-Run `./simulation/capture.sh` with Bash, curl, git, a C++ compiler and Chromium.
+Run `./simulation/capture.sh` with Bash, curl, git, Python 3, a C++ compiler and Chromium.
 The harness boots the firmware entry point and patched upstream startup on the
 host, supplies simulated ESP-IDF and EspHub calls, and exercises the firmware's
 actual configuration handlers. It checks the invalid-key response, successful

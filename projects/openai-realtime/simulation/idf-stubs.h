@@ -13,7 +13,7 @@ constexpr int HTTPD_400_BAD_REQUEST = 400, HTTPD_500_INTERNAL_SERVER_ERROR = 500
 using nvs_handle_t = int;
 using httpd_handle_t = void *;
 struct httpd_config_t {};
-struct httpd_req_t { size_t content_len; const char *body; size_t offset; };
+struct httpd_req_t { size_t content_len; const char *body; size_t offset; bool setup_request; };
 struct httpd_uri_t { const char *uri; int method; esp_err_t (*handler)(httpd_req_t *); };
 struct esp_netif_t {};
 struct esp_netif_ip_info_t { struct { unsigned addr; } ip; };
@@ -41,6 +41,7 @@ int httpd_resp_set_hdr(httpd_req_t *, const char *, const char *);
 int httpd_resp_send(httpd_req_t *, const char *, size_t);
 int httpd_resp_send_err(httpd_req_t *, int, const char *);
 int httpd_resp_sendstr(httpd_req_t *, const char *);
+int httpd_req_get_hdr_value_str(httpd_req_t *, const char *, char *, size_t);
 int httpd_req_recv(httpd_req_t *, char *, size_t);
 int nvs_open(const char *, int, nvs_handle_t *);
 int nvs_get_str(nvs_handle_t, const char *, char *, size_t *);
