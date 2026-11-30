@@ -13,7 +13,7 @@ import {
   syncProjectMetadata,
   validateReleaseBuild,
 } from "../scripts/publish.mjs";
-import { detectImageContentType, supportedBoards, validateRepo } from "../scripts/validate.mjs";
+import { detectImageContentType, loadProject, supportedBoards, validateRepo } from "../scripts/validate.mjs";
 
 const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
 
@@ -55,6 +55,7 @@ test("repository passes full manifest and entrypoint validation", async () => {
     "rgb-blink",
     "xvf3800-44-mm-ring-color",
     "xvf3800-ring-color",
+    "xvf3800-xiaozhi",
   ];
   assert.equal(projects.length, expectedSlugs.length);
   const slugs = projects.map((p) => p.slug);
@@ -70,7 +71,38 @@ test("repository passes full manifest and entrypoint validation", async () => {
     }
     assert.equal(p.repo_path, `projects/${p.slug}`);
   }
-  assert.equal(totalTargets, 4);
+  assert.equal(totalTargets, 5);
+});
+
+test("custom partition manifests respect the reSpeaker flash tail", async () => {
+  const root = await mkdtemp(join(tmpdir(), "respeaker-partitions-"));
+  const dir = join(root, "projects", "demo");
+  try {
+    await mkdir(dir, { recursive: true });
+    await writeFile(join(dir, "main.c"), "void app_main(void) {}\n");
+    await writeFile(join(dir, "project.json"), JSON.stringify({
+      id: randomUUID(),
+      name: "Partition example",
+      description: "An example with a raw assets image.",
+      boards: ["seeed-studio/respeaker-xvf3800-xiao-esp32-s3"],
+    }));
+    const layout = {
+      app_slot_size: 0x3e0000,
+      partitions: [{ label: "assets", type: "data", subtype: "spiffs", size: 0x200000, image: true }],
+    };
+    const config = join(dir, "partitions.json");
+    await writeFile(config, JSON.stringify(layout));
+    const project = await loadProject("demo", { root });
+    assert.equal(project.partitions.app_slot_size, 0x3e0000);
+    assert.deepEqual(project.partitions.partitions, [
+      { label: "assets", type: 1, subtype: 0x82, size: 0x200000, image: true },
+    ]);
+    layout.partitions[0].size += 4096;
+    await writeFile(config, JSON.stringify(layout));
+    await assert.rejects(loadProject("demo", { root }), /exceeds 8 MiB flash tail/);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 });
 
 test("detectImageContentType checks magic headers and extensions", () => {
@@ -192,6 +224,15 @@ test("parseAppImageHeader and validateReleaseBuild verify binary integrity", () 
   const validated = validateReleaseBuild(descriptor, appBytes);
   assert.equal(validated.app.elf_sha256, elfSha);
 
+  assert.throws(
+    () => validateReleaseBuild({
+      ...descriptor,
+      app_slot_size: 0x400000,
+      partitions: [{ label: "assets", subtype: "spiffs", size: 0x200000 }],
+    }, appBytes),
+    /exceeds 8 MiB flash tail/,
+  );
+
   const wrongChip = makeFakeAppBin({ chipId: 13 });
   assert.throws(
     () =>
@@ -207,6 +248,7 @@ test("syncProjectMetadata and publishReleaseDir exercise EspHub /v1 publish flow
   const work = await mkdtemp(join(tmpdir(), "esphub-test-"));
   const projectId = randomUUID();
   const staged = new Map();
+  const assets = Buffer.from("raw assets image");
   const existingImageBytes = makeFakeWebp("existing-cover");
   const existingImageSha = sha256(existingImageBytes);
   const newImageBytes = makeFakeWebp("new-screenshot");
@@ -275,6 +317,14 @@ test("syncProjectMetadata and publishReleaseDir exercise EspHub /v1 publish flow
       const uploaded = staged.get(parsed.app.upload_id);
       assert.ok(uploaded);
       assert.equal(sha256(uploaded.bytes), parsed.app.sha256);
+      assert.equal(parsed.app_slot_size, 0x3c0000);
+      const [partition] = parsed.partitions;
+      assert.equal(partition.label, "assets");
+      assert.equal(partition.subtype, 0x82);
+      assert.equal(partition.size, 0x200000);
+      assert.equal(partition.image_size, assets.length);
+      assert.equal(partition.sha256, sha256(assets));
+      assert.deepEqual(staged.get(partition.upload_id).bytes, assets);
       res.statusCode = 201;
       res.end(
         JSON.stringify({
@@ -341,6 +391,8 @@ test("syncProjectMetadata and publishReleaseDir exercise EspHub /v1 publish flow
     const distDir = join(work, "dist");
     await mkdir(distDir, { recursive: true });
     await writeFile(join(distDir, "app.bin"), appBytes);
+    await mkdir(join(distDir, "partitions"));
+    await writeFile(join(distDir, "partitions", "assets.bin"), assets);
     await writeFile(
       join(distDir, "build.json"),
       JSON.stringify({
@@ -352,6 +404,16 @@ test("syncProjectMetadata and publishReleaseDir exercise EspHub /v1 publish flow
         sdk_version: "8.2.0",
         idf_version: "5.5.4",
         source_revision: "f".repeat(40),
+        app_slot_size: 0x3c0000,
+        partitions: [{
+          label: "assets",
+          type: 1,
+          subtype: "spiffs",
+          size: 0x200000,
+          file: "partitions/assets.bin",
+          image_size: assets.length,
+          sha256: sha256(assets),
+        }],
         app: {
           file: "app.bin",
           size: appBytes.length,
