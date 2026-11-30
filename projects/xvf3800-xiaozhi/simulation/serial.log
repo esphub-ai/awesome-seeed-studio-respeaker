@@ -1,0 +1,19 @@
+> Boot
+I (StateMachine) State: unknown -> starting
+> No saved Wi-Fi
+I (StateMachine) State: starting -> wifi_configuring
+> Network connected
+I (StateMachine) State: wifi_configuring -> activating
+> Activation complete
+I (StateMachine) State: activating -> idle
+> Chat requested
+I (StateMachine) State: idle -> connecting
+> Voice session ready
+I (StateMachine) State: connecting -> listening
+> Response received
+I (StateMachine) State: listening -> speaking
+> Playback finished
+I (StateMachine) State: speaking -> idle
+> Provisioning requested
+I (StateMachine) State: idle -> wifi_configuring
+W (StateMachine) Invalid state transition: wifi_configuring -> speaking

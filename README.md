@@ -19,6 +19,7 @@ EspHub projects and firmware examples for the **Seeed Studio reSpeaker** series 
 | `rgb-blink` | reSpeaker Lite RGB Blink | `seeed-studio/respeaker-lite-xiao-esp32-s3` | `d1c68e0b-f83c-4daa-a7f4-ea26da625741` |
 | `xvf3800-44-mm-ring-color` | reSpeaker XVF3800 44 mm Ring Color | `seeed-studio/respeaker-xvf3800-44-mm-xiao-esp32-s3-plus` | `14e68125-adba-4e79-8fc4-4e8e189b2329` |
 | `xvf3800-ring-color` | reSpeaker XVF3800 Ring Color | `seeed-studio/respeaker-xvf3800-xiao-esp32-s3` | `c07a6ecc-d69f-43b0-93e4-e2ff106e052a` |
+| `xvf3800-xiaozhi` | XiaoZhi Voice Assistant for reSpeaker XVF3800 | `seeed-studio/respeaker-xvf3800-xiao-esp32-s3` | `ba3318a8-ee49-4805-956a-875124116361` |
 
 ## Local Validation & Build
 
