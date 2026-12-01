@@ -1,7 +1,7 @@
 {
   "id": "c07a6ecc-d69f-43b0-93e4-e2ff106e052a",
   "name": "reSpeaker XVF3800 Ring Color",
-  "description": "Set the onboard microphone array’s LED ring to amber through the XMOS I²C control service.",
+  "description": "EspHub adaptation for Seeed Studio reSpeaker XVF3800 + XIAO ESP32-S3 based on Seeed-Studio/wiki-documents (commit c4843337). Set the onboard microphone array’s LED ring to amber through the XMOS I²C control service.",
   "boards": [
     "seeed-studio/respeaker-xvf3800-xiao-esp32-s3"
   ],
