@@ -52,9 +52,6 @@ test("repository passes full manifest and entrypoint validation", async () => {
   assert.match(sdk.tag, /^v\d+\.\d+\.\d+/);
   const expectedSlugs = [
     "openai-realtime",
-    "rgb-blink",
-    "xvf3800-44-mm-ring-color",
-    "xvf3800-ring-color",
     "xvf3800-xiaozhi",
   ];
   assert.equal(projects.length, expectedSlugs.length);
@@ -71,7 +68,7 @@ test("repository passes full manifest and entrypoint validation", async () => {
     }
     assert.equal(p.repo_path, `projects/${p.slug}`);
   }
-  assert.equal(totalTargets, 5);
+  assert.equal(totalTargets, 2);
 });
 
 test("custom partition manifests respect the reSpeaker flash tail", async () => {
@@ -116,9 +113,9 @@ test("detectImageContentType checks magic headers and extensions", () => {
 
 test("planBuilds handles initial push, code edits, metadata-only edits, shared inputs, board filter, and tags", async () => {
   const { projects } = await validateRepo();
-  const all = projects.map((p) => ({ slug: p.slug, boards: p.boards }));
+  const all = projects.map((p) => ({ slug: p.slug, boards: p.boards, sync_metadata: p.sync_metadata }));
   const sha = "a".repeat(40);
-  const sample = all.find((p) => p.slug === "rgb-blink");
+  const sample = all.find((p) => p.slug === "openai-realtime");
   assert.ok(sample);
 
   const initial = planBuilds({ allProjects: all, changedFiles: null, sha });
@@ -165,7 +162,7 @@ test("planBuilds handles initial push, code edits, metadata-only edits, shared i
     manualBoard: "seeed-studio/respeaker-lite-xiao-esp32-s3",
     sha,
   });
-  assert.equal(boardFiltered.buildTargets.length, 2);
+  assert.equal(boardFiltered.buildTargets.length, 1);
   for (const t of boardFiltered.buildTargets) {
     assert.ok(t.endsWith(":seeed-studio/respeaker-lite-xiao-esp32-s3"));
   }
