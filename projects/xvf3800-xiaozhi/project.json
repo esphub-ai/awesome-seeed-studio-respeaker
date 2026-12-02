@@ -1,7 +1,7 @@
 {
   "id": "ba3318a8-ee49-4805-956a-875124116361",
   "name": "XiaoZhi Voice Assistant for reSpeaker XVF3800",
-  "description": "XiaoZhi voice conversations on the reSpeaker XVF3800 microphone array with XIAO ESP32-S3. Configure Wi-Fi through the built-in hotspot and use the BOOT button to start or stop a conversation.",
+  "description": "EspHub port of Seeed-Projects/reSpeaker_xiaozhi_2.4 (commit 0e6872a2) for Seeed Studio reSpeaker XVF3800 + XIAO ESP32-S3. XiaoZhi voice conversations on the reSpeaker XVF3800 microphone array with XIAO ESP32-S3. Configure Wi-Fi through the built-in hotspot and use the BOOT button to start or stop a conversation.",
   "boards": ["seeed-studio/respeaker-xvf3800-xiao-esp32-s3"],
   "upstream": "https://github.com/Seeed-Projects/reSpeaker_xiaozhi_2.4/tree/0e6872a2bed01b0eecfe7ed18be6c8108fae70e8",
   "images": [
